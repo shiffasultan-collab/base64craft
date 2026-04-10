@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Base64Craft — Encode, Decode & Convert Base64</title>
+<meta name="description" content="Free in-browser Base64 encoder/decoder. Encode text or files to Base64, decode Base64 to text, convert images to data URLs. 100% client-side, nothing uploaded.">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --text: #e2e8f0;
+    --muted: #8892b0;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --radius: 10px;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono: 'Fira Code','Cascadia Code','Consolas',monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0.7rem 1.4rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
+  .logo { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--text); }
+  .logo-icon { width: 34px; height: 34px; background: linear-gradient(135deg, #10b981, #6c63ff); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+  .logo-text { font-size: 1.15rem; font-weight: 700; }
+  .logo-text span { color: var(--accent2); }
+  nav { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 0.82rem; padding: 0.25rem 0.5rem; border-radius: 5px; transition: color 0.2s, background 0.2s; }
+  nav a:hover { color: var(--text); background: var(--surface2); }
+  .pro-badge { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; padding: 0.22rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 600; cursor: pointer; border: none; }
+
+  .hero { text-align: center; padding: 1.8rem 1rem 1rem; }
+  .hero h1 { font-size: clamp(1.5rem, 3.5vw, 2.1rem); font-weight: 800; margin-bottom: 0.35rem; }
+  .hero h1 span { background: linear-gradient(135deg, #10b981, var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero p { color: var(--muted); font-size: 0.92rem; max-width: 480px; margin: 0 auto 0.9rem; }
+  .badges { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
+  .badge { background: var(--surface2); border: 1px solid var(--border); padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.73rem; color: var(--muted); }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 1rem 2rem; }
+
+  /* Tab bar */
+  .tab-bar { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; overflow: hidden; }
+  .tab { padding: 0.6rem 1.1rem; font-size: 0.85rem; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; background: none; border-top: none; border-left: none; border-right: none; transition: color 0.2s, background 0.2s; white-space: nowrap; }
+  .tab:hover { color: var(--text); background: var(--surface2); }
+  .tab.active { color: var(--accent2); border-bottom: 2px solid var(--accent); background: var(--surface2); }
+  .tab-content { border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius) var(--radius); background: var(--surface); }
+  .tab-pane { display: none; padding: 1.2rem; }
+  .tab-pane.active { display: block; }
+
+  /* Two-pane layout */
+  .two-pane { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0; align-items: stretch; }
+  @media(max-width:640px){.two-pane{grid-template-columns:1fr;}}
+  .pane-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; display: flex; justify-content: space-between; align-items: center; }
+  textarea.craft-input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--mono); font-size: 0.82rem; line-height: 1.6; padding: 0.75rem 0.9rem; resize: vertical; min-height: 200px; outline: none; transition: border-color 0.2s; }
+  textarea.craft-input:focus { border-color: var(--accent); }
+  .middle-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; padding: 0 0.8rem; }
+  @media(max-width:640px){.middle-col{flex-direction:row;padding:0.5rem 0;}}
+  .convert-btn { background: var(--accent); color: white; border: none; border-radius: 8px; padding: 0.55rem 0.9rem; font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: opacity 0.2s; }
+  .convert-btn:hover { opacity: 0.85; }
+  .convert-btn.secondary { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+  .output-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
+  .act-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 0.3rem 0.7rem; font-size: 0.78rem; cursor: pointer; transition: background 0.2s; }
+  .act-btn:hover { background: var(--border); }
+  .act-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .act-btn.copied { background: var(--success); color: white; border-color: var(--success); }
+
+  /* Stats */
+  .stats-row { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.6rem; }
+  .stat-chip { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 0.2rem 0.7rem; font-size: 0.75rem; color: var(--muted); }
+  .stat-chip span { color: var(--text); font-weight: 600; }
+
+  /* File drop */
+  .drop-zone { border: 2px dashed var(--border); border-radius: 10px; padding: 2rem; text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s; position: relative; margin-bottom: 1rem; }
+  .drop-zone:hover, .drop-zone.over { border-color: var(--accent); background: rgba(108,99,255,0.04); }
+  .drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .drop-zone .dz-icon { font-size: 2rem; margin-bottom: 0.4rem; }
+  .drop-zone h3 { font-size: 0.95rem; margin-bottom: 0.2rem; }
+  .drop-zone p { color: var(--muted); font-size: 0.82rem; }
+
+  /* Image preview */
+  .img-preview { max-width: 100%; max-height: 240px; border-radius: 8px; border: 1px solid var(--border); display: none; margin: 0.6rem auto; }
+  .data-url-out { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.9rem; font-family: var(--mono); font-size: 0.75rem; color: var(--accent2); word-break: break-all; max-height: 140px; overflow-y: auto; line-height: 1.5; display: none; margin-top: 0.6rem; }
+
+  /* URL-safe info */
+  .url-safe-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 0.6rem; }
+  .url-safe-table th { background: var(--surface2); padding: 0.4rem 0.7rem; text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .url-safe-table td { padding: 0.35rem 0.7rem; border-bottom: 1px solid var(--border); font-family: var(--mono); }
+  .url-safe-table tr:last-child td { border-bottom: none; }
+
+  /* Footer */
+  .footer-links { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; padding: 1rem; border-top: 1px solid var(--border); margin-top: 2rem; }
+  .footer-links a { color: var(--muted); text-decoration: none; font-size: 0.75rem; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--accent2); }
+  .footer-links a.current { color: var(--accent2); font-weight: 600; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 1.2rem; right: 1.2rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.9rem; font-size: 0.82rem; color: var(--text); box-shadow: 0 4px 20px rgba(0,0,0,0.4); z-index: 999; opacity: 0; transform: translateY(8px); transition: opacity 0.3s, transform 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: none; }
+
+  /* Modal */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.8rem; max-width: 380px; width: 90%; text-align: center; }
+  .modal h2 span { color: var(--accent2); }
+  .modal p { color: var(--muted); font-size: 0.88rem; margin: 0.4rem 0 1rem; }
+  .modal ul { text-align: left; list-style: none; padding: 0; margin: 0 0 1.2rem; display: flex; flex-direction: column; gap: 0.35rem; }
+  .modal ul li::before { content: '✓ '; color: var(--success); font-weight: 700; }
+  .modal ul li { font-size: 0.83rem; color: var(--muted); }
+  .modal .cta { background: linear-gradient(135deg, #10b981, var(--accent2)); color: white; border: none; border-radius: 8px; padding: 0.7rem 1.4rem; font-size: 0.95rem; font-weight: 700; cursor: pointer; width: 100%; margin-bottom: 0.4rem; }
+  .modal .close-modal { background: none; border: none; color: var(--muted); font-size: 0.78rem; cursor: pointer; }
+
+  .info-box { background: var(--surface2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 0.7rem 1rem; font-size: 0.82rem; color: var(--muted); margin-bottom: 0.8rem; }
+  .info-box strong { color: var(--text); }
+  .char-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px,1fr)); gap: 0.4rem; margin-top: 0.6rem; }
+  .char-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.5rem; font-size: 0.75rem; display: flex; justify-content: space-between; }
+  .char-item .orig { font-family: var(--mono); color: var(--accent2); }
+  .char-item .safe { font-family: var(--mono); color: var(--success); }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#"><span class="logo-icon">🔐</span><span class="logo-text">Base64<span>Craft</span></span></a>
+  <nav>
+    <a href="https://shiffasultan-collab.github.io/markdowncraft/" target="_blank">MarkdownCraft</a>
+    <a href="https://shiffasultan-collab.github.io/hashcraft/" target="_blank">HashCraft</a>
+    <a href="https://shiffasultan-collab.github.io/jwtcraft/" target="_blank">JWTCraft</a>
+    <a href="https://shiffasultan-collab.github.io/jsoncraft/" target="_blank">JSONCraft</a>
+    <a href="https://shiffasultan-collab.github.io/urlcraft/" target="_blank">URLCraft</a>
+    <button class="pro-badge" onclick="openModal()">✨ Pro — $4/mo</button>
+  </nav>
+</header>
+
+<div class="hero">
+  <h1>Base64 <span>Encoder & Decoder</span></h1>
+  <p>Encode text or files to Base64, decode Base64 strings, convert images to data URLs — all in your browser. Zero upload.</p>
+  <div class="badges">
+    <span class="badge">🔒 100% Client-Side</span>
+    <span class="badge">📄 Text Encode/Decode</span>
+    <span class="badge">📁 File → Base64</span>
+    <span class="badge">🖼 Image → Data URL</span>
+    <span class="badge">🔗 URL-Safe Base64</span>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('text')" id="tab-text">📄 Text</button>
+    <button class="tab" onclick="switchTab('file')" id="tab-file">📁 File</button>
+    <button class="tab" onclick="switchTab('image')" id="tab-image">🖼 Image</button>
+    <button class="tab" onclick="switchTab('urlsafe')" id="tab-urlsafe">🔗 URL-Safe</button>
+    <button class="tab" onclick="switchTab('about')" id="tab-about">ℹ About</button>
+  </div>
+
+  <div class="tab-content">
+
+    <!-- Text Tab -->
+    <div class="tab-pane active" id="pane-text">
+      <div class="two-pane">
+        <div>
+          <div class="pane-label">
+            <span>Input</span>
+            <span id="textInputMode" style="color:var(--accent2);font-size:0.75rem">plain text</span>
+          </div>
+          <textarea class="craft-input" id="textInput" placeholder="Enter text to encode, or paste Base64 to decode…" oninput="updateTextStats()"></textarea>
+          <div class="stats-row">
+            <div class="stat-chip">Chars: <span id="inChars">0</span></div>
+            <div class="stat-chip">Bytes: <span id="inBytes">0</span></div>
+          </div>
+        </div>
+        <div class="middle-col">
+          <button class="convert-btn" onclick="encodeText()" title="Encode text → Base64">Encode →</button>
+          <button class="convert-btn secondary" onclick="decodeText()" title="Decode Base64 → text">← Decode</button>
+          <button class="convert-btn secondary" onclick="swapPanes()" title="Swap input/output">⇅ Swap</button>
+          <button class="convert-btn secondary" onclick="clearText()" style="color:var(--danger)">✕ Clear</button>
+        </div>
+        <div>
+          <div class="pane-label">
+            <span>Output</span>
+            <span id="textOutputMode" style="color:var(--success);font-size:0.75rem">base64</span>
+          </div>
+          <textarea class="craft-input" id="textOutput" placeholder="Result appears here…" readonly></textarea>
+          <div class="output-actions">
+            <button class="act-btn primary" id="copyTextBtn" onclick="copyOutput('textOutput','copyTextBtn')">Copy</button>
+            <button class="act-btn" onclick="downloadText()">⬇ Download</button>
+            <button class="act-btn" onclick="sendToInput()">→ Use as input</button>
+          </div>
+          <div class="stats-row">
+            <div class="stat-chip">Chars: <span id="outChars">0</span></div>
+            <div class="stat-chip">Size ratio: <span id="sizeRatio">—</span></div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:1rem">
+        <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.82rem;color:var(--muted);cursor:pointer">
+          <input type="checkbox" id="urlSafeCheck"> URL-safe output (replace + → -, / → _, strip =)
+        </label>
+      </div>
+    </div>
+
+    <!-- File Tab -->
+    <div class="tab-pane" id="pane-file">
+      <div class="drop-zone" id="fileDrop">
+        <div class="dz-icon">📁</div>
+        <h3>Drop any file here</h3>
+        <p>or click to browse — converted to Base64 in-browser</p>
+        <input type="file" id="fileInput" onchange="handleFile(this.files[0])">
+      </div>
+      <div id="fileResult" style="display:none">
+        <div class="pane-label" style="margin-bottom:0.5rem">
+          <span id="fileInfo">—</span>
+          <div style="display:flex;gap:0.4rem">
+            <button class="act-btn primary" id="copyFileBtn" onclick="copyOutput('fileOutput','copyFileBtn')">Copy Base64</button>
+            <button class="act-btn" onclick="downloadFileB64()">⬇ Download .b64</button>
+          </div>
+        </div>
+        <textarea class="craft-input" id="fileOutput" readonly style="min-height:180px;font-size:0.74rem"></textarea>
+        <div class="stats-row" style="margin-top:0.5rem">
+          <div class="stat-chip">Original: <span id="fileSizeOrig">—</span></div>
+          <div class="stat-chip">Base64: <span id="fileSizeB64">—</span></div>
+          <div class="stat-chip">Overhead: <span id="fileOverhead">~33%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Image Tab -->
+    <div class="tab-pane" id="pane-image">
+      <div class="drop-zone" id="imgDrop">
+        <div class="dz-icon">🖼</div>
+        <h3>Drop an image here</h3>
+        <p>PNG, JPG, GIF, WebP, SVG → Base64 data URL for CSS/HTML</p>
+        <input type="file" id="imgInput" accept="image/*" onchange="handleImage(this.files[0])">
+      </div>
+      <img class="img-preview" id="imgPreview" alt="preview">
+      <div id="imgResult" style="display:none">
+        <div class="pane-label" style="margin-bottom:0.4rem">
+          <span id="imgInfo">—</span>
+          <div style="display:flex;gap:0.4rem">
+            <button class="act-btn primary" id="copyImgBtn" onclick="copyOutput('imgOutput','copyImgBtn')">Copy Data URL</button>
+            <button class="act-btn" onclick="copyImgCss()">Copy CSS</button>
+            <button class="act-btn" onclick="copyImgHtml()">Copy HTML</button>
+          </div>
+        </div>
+        <div class="data-url-out" id="imgOutput"></div>
+        <div style="margin-top:0.8rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:0.7rem 0.9rem;font-size:0.78rem">
+          <div style="color:var(--muted);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.3rem">Usage examples</div>
+          <div id="imgUsageHtml" style="font-family:var(--mono);color:var(--accent2);margin-bottom:0.3rem;font-size:0.76rem"></div>
+          <div id="imgUsageCss" style="font-family:var(--mono);color:var(--success);font-size:0.76rem"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- URL-Safe Tab -->
+    <div class="tab-pane" id="pane-urlsafe">
+      <div class="info-box">
+        <strong>What is URL-safe Base64?</strong> Standard Base64 uses <code style="background:var(--surface);padding:0.1em 0.3em;border-radius:3px;font-family:var(--mono)">+</code>, <code style="background:var(--surface);padding:0.1em 0.3em;border-radius:3px;font-family:var(--mono)">/</code> and <code style="background:var(--surface);padding:0.1em 0.3em;border-radius:3px;font-family:var(--mono)">=</code> which break URLs. URL-safe Base64 (RFC 4648) replaces them with <code style="background:var(--surface);padding:0.1em 0.3em;border-radius:3px;font-family:var(--mono)">-</code>, <code style="background:var(--surface);padding:0.1em 0.3em;border-radius:3px;font-family:var(--mono)">_</code> and no padding. Used in JWT tokens, OAuth, file names.
+      </div>
+      <div class="two-pane">
+        <div>
+          <div class="pane-label"><span>Plain Text</span></div>
+          <textarea class="craft-input" id="usInput" placeholder="Enter text to encode URL-safe…" style="min-height:140px"></textarea>
+        </div>
+        <div class="middle-col">
+          <button class="convert-btn" onclick="encodeUrlSafe()">Encode →</button>
+          <button class="convert-btn secondary" onclick="decodeUrlSafe()">← Decode</button>
+        </div>
+        <div>
+          <div class="pane-label"><span>URL-Safe Base64</span></div>
+          <textarea class="craft-input" id="usOutput" placeholder="Result…" readonly style="min-height:140px"></textarea>
+          <button class="act-btn primary" id="copyUsBtn" onclick="copyOutput('usOutput','copyUsBtn')" style="margin-top:0.5rem">Copy</button>
+        </div>
+      </div>
+      <div style="margin-top:1.2rem">
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.05em">Character mapping</div>
+        <div class="char-map">
+          <div class="char-item"><span class="orig">+ (standard)</span><span class="safe">- (safe)</span></div>
+          <div class="char-item"><span class="orig">/ (standard)</span><span class="safe">_ (safe)</span></div>
+          <div class="char-item"><span class="orig">= (padding)</span><span class="safe">omitted</span></div>
+        </div>
+      </div>
+      <div style="margin-top:1rem">
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.05em">Convert between formats</div>
+        <div class="two-pane" style="gap:0.5rem">
+          <div>
+            <div class="pane-label"><span>Standard Base64</span></div>
+            <textarea class="craft-input" id="convStd" placeholder="Standard Base64 (with +, /, =)…" style="min-height:90px" oninput="stdToSafe()"></textarea>
+          </div>
+          <div class="middle-col">⇄</div>
+          <div>
+            <div class="pane-label"><span>URL-Safe Base64</span></div>
+            <textarea class="craft-input" id="convSafe" placeholder="URL-safe Base64 (with -, _)…" style="min-height:90px" oninput="safeToStd()"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- About Tab -->
+    <div class="tab-pane" id="pane-about">
+      <div style="max-width:600px;line-height:1.75;font-size:0.88rem">
+        <h3 style="margin-bottom:0.6rem;font-size:1.1rem">What is Base64?</h3>
+        <p style="color:var(--muted);margin-bottom:0.8rem">Base64 is an encoding scheme that converts binary data to ASCII text using 64 printable characters (A-Z, a-z, 0-9, +, /). It's used to safely transmit binary data over text-only channels like email, HTML attributes, or JSON.</p>
+        <h4 style="margin-bottom:0.4rem;color:var(--accent2)">Common uses</h4>
+        <ul style="list-style:none;padding:0;margin-bottom:0.8rem;display:flex;flex-direction:column;gap:0.3rem">
+          <li style="color:var(--muted)">📧 <strong style="color:var(--text)">Email attachments</strong> — MIME encoding</li>
+          <li style="color:var(--muted)">🔐 <strong style="color:var(--text)">JWT tokens</strong> — header and payload are URL-safe Base64</li>
+          <li style="color:var(--muted)">🖼 <strong style="color:var(--text)">Data URLs</strong> — embed images directly in HTML/CSS</li>
+          <li style="color:var(--muted)">🔑 <strong style="color:var(--text)">API keys</strong> — Basic Auth encodes user:pass in Base64</li>
+          <li style="color:var(--muted)">📦 <strong style="color:var(--text)">Binary in JSON</strong> — store binary blobs in JSON fields</li>
+        </ul>
+        <h4 style="margin-bottom:0.4rem;color:var(--accent2)">Size overhead</h4>
+        <p style="color:var(--muted);margin-bottom:0.8rem">Base64 encoding increases size by approximately <strong style="color:var(--text)">33%</strong> — every 3 bytes of input become 4 characters of output. Padding with <code style="background:var(--surface2);padding:0.1em 0.3em;border-radius:3px;font-family:var(--mono)">=</code> aligns to 4-char blocks.</p>
+        <h4 style="margin-bottom:0.4rem;color:var(--accent2)">Base64 alphabet</h4>
+        <div style="font-family:var(--mono);font-size:0.75rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:0.7rem;color:var(--accent2);line-height:1.8;word-break:break-all">ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-links">
+    <a href="https://shiffasultan-collab.github.io/base64craft/" class="current">🔐 Base64Craft</a>
+    <a href="https://shiffasultan-collab.github.io/markdowncraft/" target="_blank">📝 MarkdownCraft</a>
+    <a href="https://shiffasultan-collab.github.io/colorcraft/" target="_blank">🎨 ColorCraft</a>
+    <a href="https://shiffasultan-collab.github.io/csvcraft/" target="_blank">📊 CSVCraft</a>
+    <a href="https://shiffasultan-collab.github.io/jsoncraft/" target="_blank">{ } JSONCraft</a>
+    <a href="https://shiffasultan-collab.github.io/jwtcraft/" target="_blank">🔑 JWTCraft</a>
+    <a href="https://shiffasultan-collab.github.io/hashcraft/" target="_blank"># HashCraft</a>
+    <a href="https://shiffasultan-collab.github.io/urlcraft/" target="_blank">🔗 URLCraft</a>
+    <a href="https://shiffasultan-collab.github.io/regexpal/" target="_blank">🔍 RegexPal</a>
+    <a href="https://shiffasultan-collab.github.io/envdiff/" target="_blank">⚙️ EnvDiff</a>
+    <a href="https://shiffasultan-collab.github.io/cronhelper/" target="_blank">⏰ CronHelper</a>
+    <a href="https://shiffasultan-collab.github.io/readmecraft/" target="_blank">📖 ReadmeCraft</a>
+  </div>
+</div>
+
+<!-- Pro Modal -->
+<div class="modal-bg" id="proModal">
+  <div class="modal">
+    <h2>🔐 Base64Craft <span>Pro</span></h2>
+    <p>Power features for devs handling binary data daily.</p>
+    <ul>
+      <li>Batch encode/decode multiple files</li>
+      <li>Base32, Base58, Base85 encoding</li>
+      <li>Hex ↔ Base64 converter</li>
+      <li>Save & restore sessions</li>
+      <li>API mode: shareable encoded URLs</li>
+      <li>Priority support</li>
+    </ul>
+    <button class="cta" onclick="window.open('#gumroad','_blank')">Get Pro — $4/mo</button>
+    <button class="close-modal" onclick="closeModal()">No thanks, free is fine</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Utilities ─────────────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'toast show';
+  setTimeout(() => el.className = 'toast', 2000);
+}
+function formatBytes(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  return (n/1048576).toFixed(2) + ' MB';
+}
+function copyOutput(id, btnId) {
+  const val = id === 'imgOutput'
+    ? document.getElementById(id).textContent
+    : document.getElementById(id).value;
+  navigator.clipboard.writeText(val).then(() => {
+    const btn = document.getElementById(btnId);
+    const orig = btn.textContent;
+    btn.classList.add('copied'); btn.textContent = '✓ Copied!';
+    setTimeout(() => { btn.classList.remove('copied'); btn.textContent = orig; }, 1800);
+    toast('Copied ✓');
+  });
+}
+
+// ── Text Tab ──────────────────────────────────────────────────────────────
+function updateTextStats() {
+  const v = document.getElementById('textInput').value;
+  document.getElementById('inChars').textContent = v.length;
+  try { document.getElementById('inBytes').textContent = new TextEncoder().encode(v).length; } catch(e) {}
+}
+function encodeText() {
+  const v = document.getElementById('textInput').value;
+  const safe = document.getElementById('urlSafeCheck').checked;
+  try {
+    let b64 = btoa(unescape(encodeURIComponent(v)));
+    if (safe) b64 = b64.replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+    document.getElementById('textOutput').value = b64;
+    document.getElementById('textInputMode').textContent = 'plain text';
+    document.getElementById('textOutputMode').textContent = safe ? 'url-safe base64' : 'base64';
+    updateOutStats(v.length, b64.length);
+  } catch(e) { toast('Encode error: ' + e.message); }
+}
+function decodeText() {
+  let v = document.getElementById('textInput').value.trim();
+  // Normalise URL-safe
+  v = v.replace(/-/g,'+').replace(/_/g,'/');
+  while (v.length % 4) v += '=';
+  try {
+    const decoded = decodeURIComponent(escape(atob(v)));
+    document.getElementById('textOutput').value = decoded;
+    document.getElementById('textInputMode').textContent = 'base64';
+    document.getElementById('textOutputMode').textContent = 'plain text';
+    updateOutStats(v.length, decoded.length);
+  } catch(e) { toast('Invalid Base64 — check input'); }
+}
+function updateOutStats(inLen, outLen) {
+  document.getElementById('outChars').textContent = outLen;
+  document.getElementById('sizeRatio').textContent = inLen ? (outLen/inLen).toFixed(2)+'×' : '—';
+}
+function swapPanes() {
+  const a = document.getElementById('textInput').value;
+  const b = document.getElementById('textOutput').value;
+  document.getElementById('textInput').value = b;
+  document.getElementById('textOutput').value = a;
+  updateTextStats();
+}
+function sendToInput() {
+  document.getElementById('textInput').value = document.getElementById('textOutput').value;
+  document.getElementById('textOutput').value = '';
+  updateTextStats();
+}
+function clearText() {
+  document.getElementById('textInput').value = '';
+  document.getElementById('textOutput').value = '';
+  updateTextStats();
+}
+function downloadText() {
+  const v = document.getElementById('textOutput').value;
+  if (!v) { toast('Nothing to download'); return; }
+  const b = new Blob([v], {type:'text/plain'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(b); a.download='base64craft.txt'; a.click();
+  toast('Downloaded ✓');
+}
+
+// ── File Tab ──────────────────────────────────────────────────────────────
+const fileDrop = document.getElementById('fileDrop');
+fileDrop.addEventListener('dragover', e => { e.preventDefault(); fileDrop.classList.add('over'); });
+fileDrop.addEventListener('dragleave', () => fileDrop.classList.remove('over'));
+fileDrop.addEventListener('drop', e => { e.preventDefault(); fileDrop.classList.remove('over'); handleFile(e.dataTransfer.files[0]); });
+
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const b64 = ev.target.result.split(',')[1]; // strip data:...;base64,
+    document.getElementById('fileOutput').value = b64;
+    document.getElementById('fileResult').style.display = '';
+    document.getElementById('fileInfo').textContent = `${file.name} (${formatBytes(file.size)})`;
+    document.getElementById('fileSizeOrig').textContent = formatBytes(file.size);
+    document.getElementById('fileSizeB64').textContent = formatBytes(b64.length);
+    document.getElementById('fileOverhead').textContent = ((b64.length/file.size - 1)*100).toFixed(1)+'%';
+  };
+  reader.readAsDataURL(file);
+}
+
+function downloadFileB64() {
+  const v = document.getElementById('fileOutput').value;
+  if (!v) return;
+  const b = new Blob([v], {type:'text/plain'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(b); a.download='file.b64'; a.click();
+  toast('Downloaded ✓');
+}
+
+// ── Image Tab ─────────────────────────────────────────────────────────────
+const imgDrop = document.getElementById('imgDrop');
+imgDrop.addEventListener('dragover', e => { e.preventDefault(); imgDrop.classList.add('over'); });
+imgDrop.addEventListener('dragleave', () => imgDrop.classList.remove('over'));
+imgDrop.addEventListener('drop', e => { e.preventDefault(); imgDrop.classList.remove('over'); handleImage(e.dataTransfer.files[0]); });
+
+function handleImage(file) {
+  if (!file || !file.type.startsWith('image/')) { toast('Please drop an image file'); return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const dataUrl = ev.target.result;
+    const preview = document.getElementById('imgPreview');
+    preview.src = dataUrl; preview.style.display = 'block';
+    const out = document.getElementById('imgOutput');
+    out.textContent = dataUrl; out.style.display = 'block';
+    document.getElementById('imgResult').style.display = '';
+    document.getElementById('imgInfo').textContent = `${file.name} — ${file.type} — ${formatBytes(file.size)} → ${formatBytes(dataUrl.length)} data URL`;
+    document.getElementById('imgUsageHtml').textContent = `<img src="${dataUrl.substring(0,60)}…" alt="${file.name}">`;
+    document.getElementById('imgUsageCss').textContent = `background-image: url("${dataUrl.substring(0,50)}…");`;
+  };
+  reader.readAsDataURL(file);
+}
+function copyImgCss() {
+  const url = document.getElementById('imgOutput').textContent;
+  navigator.clipboard.writeText(`background-image: url("${url}");`).then(() => toast('CSS copied ✓'));
+}
+function copyImgHtml() {
+  const url = document.getElementById('imgOutput').textContent;
+  navigator.clipboard.writeText(`<img src="${url}" alt="image">`).then(() => toast('HTML tag copied ✓'));
+}
+
+// ── URL-Safe Tab ──────────────────────────────────────────────────────────
+function encodeUrlSafe() {
+  const v = document.getElementById('usInput').value;
+  try {
+    const b64 = btoa(unescape(encodeURIComponent(v)));
+    document.getElementById('usOutput').value = b64.replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+  } catch(e) { toast('Encode error'); }
+}
+function decodeUrlSafe() {
+  let v = document.getElementById('usInput').value.replace(/-/g,'+').replace(/_/g,'/');
+  while (v.length % 4) v += '=';
+  try { document.getElementById('usOutput').value = decodeURIComponent(escape(atob(v))); }
+  catch(e) { toast('Invalid Base64'); }
+}
+function stdToSafe() {
+  const v = document.getElementById('convStd').value;
+  document.getElementById('convSafe').value = v.replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+}
+function safeToStd() {
+  let v = document.getElementById('convSafe').value.replace(/-/g,'+').replace(/_/g,'/');
+  while (v.length % 4) v += '=';
+  document.getElementById('convStd').value = v;
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('pane-' + name).classList.add('active');
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────
+function openModal() { document.getElementById('proModal').classList.add('open'); }
+function closeModal() { document.getElementById('proModal').classList.remove('open'); }
+document.getElementById('proModal').addEventListener('click', e => { if (e.target===e.currentTarget) closeModal(); });
+</script>
+</body>
+</html>
